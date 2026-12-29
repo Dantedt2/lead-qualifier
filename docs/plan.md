@@ -10,7 +10,7 @@ Done when D1-D4, D17 and D18 are DECIDED.
 
 ## 1. Set up
 
-By hand: create the HubSpot account, a service key (Development > Keys > Service keys), a sample contact and an associated deal. Key scopes: `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.schemas.contacts.read`, `crm.schemas.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write`, `crm.schemas.deals.read`. Copy `.env.example` to `.env` and fill it in.
+By hand: create the HubSpot account, a service key (Development > Keys > Service keys), a sample contact and an associated deal. Key scopes: `crm.objects.contacts.read`, `crm.objects.contacts.write`, `crm.schemas.contacts.read`, `crm.schemas.contacts.write`, `crm.objects.deals.read`, `crm.objects.deals.write`, `crm.schemas.deals.read`, `crm.schemas.deals.write`. Copy `.env.example` to `.env` and fill it in.
 
 > Scaffold the project according to D1. Keep the existing CLAUDE.md files, docs/ and .gitignore. Then write a script that creates the missing HubSpot contact properties and can be run twice safely. Show me the property names and types before you run it.
 

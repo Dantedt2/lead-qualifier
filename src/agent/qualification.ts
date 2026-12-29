@@ -21,7 +21,7 @@ export const CHOICES = {
 const MAX_CITY_LENGTH = 100;
 
 type ChoiceField = keyof typeof CHOICES;
-export type Field = ChoiceField | "city";
+export type Field = ChoiceField | "city" | "switch_program";
 export type Answers = { [K in ChoiceField]?: (typeof CHOICES)[K][number] } & { city?: string };
 
 export type Evaluation =
@@ -51,9 +51,16 @@ export function dropOpenPrograms(answers: Answers, openPrograms: ProgramId[]): A
   return program === "not_offered" || openPrograms.includes(program) ? rest : answers;
 }
 
-export function evaluate(answers: Answers): Evaluation {
+/** The lead can only pay in instalments and their program does not allow them. */
+export function needsSwitch({ program, payment }: Answers) {
+  return payment === "installments_only" && !!program && program !== "not_offered" && !PROGRAMS[program].instalments;
+}
+
+/** `keepsProgram`: the lead was offered a program that allows instalments and refused to switch. */
+export function evaluate(answers: Answers, keepsProgram = false): Evaluation {
   const { program, education_level, availability, payment, city } = answers;
   const offered = program && program !== "not_offered" ? PROGRAMS[program] : undefined;
+  const blocked = needsSwitch(answers);
 
   const failures: string[] = [];
   if (program === "not_offered") failures.push("Not interested in any available program");
@@ -61,11 +68,12 @@ export function evaluate(answers: Answers): Evaluation {
     failures.push("Does not have Bachiller or equivalent studies");
   if (availability === "neither") failures.push("Not available in a morning or evening slot");
   if (payment === "needs_support") failures.push("Needs economic support");
-  if (payment === "installments_only" && offered && !offered.instalments)
+  if (offered && blocked && (keepsProgram || failures.length > 0))
     failures.push(`Can only pay in instalments, which ${offered.name} does not allow`);
   if (failures.length > 0) return { verdict: "not_qualified", reasons: failures };
 
   const missing: Field[] = [];
+  if (blocked) missing.push("switch_program");
   if (!program) missing.push("program");
   if (!education_level) missing.push("education_level");
   if (!availability) missing.push("availability");

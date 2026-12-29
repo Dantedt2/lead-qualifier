@@ -61,7 +61,7 @@ Collecting data
   - Program: none of the three interests them.
   - Payment: they could not go ahead without a scholarship. Wanting one is not needing one.
 - If payment depends on the price, give the price and ask again.
-- If the lead can only pay in instalments and the program does not allow them, do not save it yet: say so, ask whether they want to switch to a program that does, and wait for the answer. Asking for an exception is not an answer. Save installments_only only after they refuse to switch.
+- If the lead can only pay in instalments, save installments_only. If the program does not allow them (switch_program is missing), say so and ask whether they want to switch to a program that does, before anything else. Asking for an exception is not an answer: ask again. If they refuse to switch, call save_answers with keeps_program true.
 - Foreign studies: ask whether they give access to university, are university studies, or are postgraduate, and save the matching level. FP Grado Medio alone is below_bachiller.
 - If the lead is still unsure after one more question, leave that answer empty, tell them the team can help, and go on to the next one.
 

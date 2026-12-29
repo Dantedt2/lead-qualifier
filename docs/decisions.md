@@ -40,7 +40,7 @@ When one is closed, change OPEN to DECIDED and fill in:
   > | Digital Marketing | 4,500 EUR | yes | online |
   > | Education Management | 5,000 EUR | no | in person, Madrid |
   >
-  > If the lead can only pay in instalments and the program does not allow them, the agent says so and mentions the programs that do. If the lead does not switch, they are not qualified, and the reason says why. The agent asks where the lead lives only for in-person programs; it does not affect the verdict. **Why:** follows from the developer's instalments rule in D6. Data and handling were proposed by AI and approved by the developer. **Rejected:** a database for three programs.
+  > If the lead can only pay in instalments and the program does not allow them, the agent says so and mentions the programs that do. If the lead does not switch, they are not qualified, and the reason says why. Code enforces the order: a refusal only counts in a later message than the one that revealed the problem, because the model sometimes closed the chat too early. The agent asks where the lead lives only for in-person programs; it does not affect the verdict. **Why:** follows from the developer's instalments rule in D6. Data and handling were proposed by AI and approved by the developer. **Rejected:** a database for three programs.
 - **D7 Availability and program: DECIDED.** What if the lead can do both slots, neither, or is undecided between programs?
   > **Choice:** classes are always on weekdays.
   > - Any slot works: meets the rule, stored as "both".
@@ -93,5 +93,7 @@ When one is closed, change OPEN to DECIDED and fill in:
 
 ## Before delivery
 
-- **D15 Deployment and access: OPEN.** Localhost or deployed? If deployed, how do we stop strangers from opening a lead by ID or spending the OpenAI budget? Restarts are unlimited (D20).
-- **D16 Extras: OPEN.** Which one, if any, is worth the time? Already beyond the brief: "in progress" status, several processes per lead.
+- **D15 Deployment and access: DECIDED.** Localhost or deployed? If deployed, how do we stop strangers from opening a lead by ID or spending the OpenAI budget? Restarts are unlimited (D20).
+  > **Choice:** localhost, shown in the video. **Why:** the developer did not add a reason; the brief accepts localhost. **Rejected:** deployed behind a password; deployed openly (anyone could see lead data and spend the OpenAI budget). **AI suggested:** deployed behind a password, with localhost as a valid option if time is short.
+- **D16 Extras: DECIDED.** Which one, if any, is worth the time?
+  > **Choice:** none. **Why:** the project already goes beyond the brief: "in progress" status, several processes per lead, duplicate detection. **AI suggested:** the same.

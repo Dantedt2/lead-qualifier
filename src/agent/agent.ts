@@ -3,7 +3,7 @@ import type { FunctionTool, ResponseInput } from "openai/resources/responses/res
 import type { ProgramId } from "./catalogue.ts";
 import { DETAIL_FIELDS, parseDetails, type ContactDetails, type DetailField } from "./contact-details.ts";
 import { buildPrompt } from "./prompt.ts";
-import { CHOICES, dropOpenPrograms, evaluate, parseAnswers, type Answers, type Evaluation } from "./qualification.ts";
+import { CHOICES, dropOpenPrograms, evaluate, needsSwitch, parseAnswers, type Answers, type Evaluation } from "./qualification.ts";
 
 const MODEL = "gpt-6-luna";
 const MAX_ROUNDS = 4;
@@ -40,7 +40,7 @@ const saveAnswers: FunctionTool = {
   parameters: {
     type: "object",
     additionalProperties: false,
-    required: [...Object.keys(CHOICES), "city"],
+    required: [...Object.keys(CHOICES), "city", "keeps_program"],
     properties: {
       program: nullableChoice(CHOICES.program),
       education_level: {
@@ -56,6 +56,11 @@ const saveAnswers: FunctionTool = {
       city: {
         type: ["string", "null"],
         description: 'Where the lead lives, only for in-person programs. "Not shared" if they prefer not to say.',
+      },
+      keeps_program: {
+        type: ["boolean", "null"],
+        description:
+          "true only if the lead was asked to switch to a program that allows instalments and clearly refused. Otherwise null.",
       },
     },
   },
@@ -107,6 +112,8 @@ export async function runTurn(
   const { openPrograms, details } = conversation;
   let answers = dropOpenPrograms(conversation.answers, openPrograms);
   let evaluation = evaluate(answers);
+  // A refusal only counts if the problem was already there before this message, so the offer was made.
+  const canRefuseSwitch = needsSwitch(answers);
   if (evaluation.verdict) throw new Error("The conversation already has a verdict");
 
   const instructions = buildPrompt(conversation.name, answers, evaluation.missing, openPrograms, details);
@@ -149,7 +156,8 @@ export async function runTurn(
         result = { closed: duplicate };
       } else {
         answers = dropOpenPrograms({ ...answers, ...parseAnswers(args) }, openPrograms);
-        result = evaluation = evaluate(answers);
+        const refused = (args as { keeps_program?: unknown } | null)?.keeps_program === true;
+        result = evaluation = evaluate(answers, canRefuseSwitch && refused);
       }
       input.push({ type: "function_call_output", call_id: call.call_id, output: JSON.stringify(result) });
     }

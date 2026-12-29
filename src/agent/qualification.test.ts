@@ -24,7 +24,6 @@ test("each broken rule disqualifies, with its reason", () => {
     [{ education_level: "below_bachiller" }, /Bachiller/],
     [{ availability: "neither" }, /slot/],
     [{ payment: "needs_support" }, /economic support/],
-    [{ program: "education_management", payment: "installments_only" }, /instalments/],
   ];
   for (const [change, reason] of cases) {
     const result = evaluate({ ...good, city: "Madrid", ...change });
@@ -38,6 +37,15 @@ test("stops at the first broken rule even if answers are missing, and lists all 
   const result = evaluate({ payment: "needs_support", availability: "neither" });
   assert.ok(result.verdict === "not_qualified");
   assert.equal(result.reasons.length, 2);
+});
+
+test("instalments the program does not allow only disqualify after the lead refuses to switch", () => {
+  const blocked: Answers = { ...good, program: "education_management", city: "Madrid", payment: "installments_only" };
+  assert.deepEqual(evaluate(blocked), { verdict: null, missing: ["switch_program"] });
+  const refused = evaluate(blocked, true);
+  assert.ok(refused.verdict === "not_qualified");
+  assert.match(refused.reasons[0], /instalments/);
+  assert.equal(evaluate({ ...blocked, program: "digital_marketing" }, true).verdict, "qualified");
 });
 
 test("instalments are fine when the program allows them", () => {
