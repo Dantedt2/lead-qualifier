@@ -70,6 +70,14 @@ const CHATS: {
     lead: ["Data Analytics", "Todo bien menos el teléfono, que ahora es el 600000002"],
   },
   {
+    name: "Program already open, in English",
+    expected: "duplicate",
+    openPrograms: ["data_analytics"],
+    corrected: { phone: "+34 600 000 005" },
+    notBefore: 2,
+    lead: ["Hi, I'm interested in Data Analytics", "All good except my phone, it's +34 600 000 005"],
+  },
+  {
     name: "Program already open, corrected in separate messages",
     expected: "duplicate",
     openPrograms: ["data_analytics"],

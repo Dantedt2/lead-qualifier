@@ -75,8 +75,14 @@ const updateDetails: FunctionTool = {
   parameters: {
     type: "object",
     additionalProperties: false,
-    required: [...DETAIL_FIELDS],
-    properties: Object.fromEntries(DETAIL_FIELDS.map((field) => [field, { type: ["string", "null"] }])),
+    required: [...DETAIL_FIELDS, "rest_confirmed"],
+    properties: {
+      ...Object.fromEntries(DETAIL_FIELDS.map((field) => [field, { type: ["string", "null"] }])),
+      rest_confirmed: {
+        type: "boolean",
+        description: 'true if the lead has said that everything else is right, as in "all good except my phone". This closes the chat.',
+      },
+    },
   },
 };
 
@@ -139,8 +145,11 @@ export async function runTurn(
 
     const calls = response.output.filter((item) => item.type === "function_call");
     if (calls.length === 0) {
-      if (!response.output_text) throw new Error(`OpenAI returned no text (${response.status})`);
-      return { reply: response.output_text, answers, evaluation, duplicate, usage };
+      // The model sometimes sends two versions of its answer, and `output_text` would join them.
+      const last = response.output.findLast((item) => item.type === "message");
+      const reply = last?.content.map((part) => (part.type === "output_text" ? part.text : "")).join("");
+      if (!reply) throw new Error(`OpenAI returned no text (${response.status})`);
+      return { reply, answers, evaluation, duplicate, usage };
     }
 
     // With storage off, the model needs its own reasoning and calls sent back.
@@ -149,7 +158,11 @@ export async function runTurn(
       const args: unknown = JSON.parse(call.arguments);
       let result: unknown;
       if (call.name === updateDetails.name) {
-        result = await correctDetails(args, saveDetail);
+        const correction = await correctDetails(args, saveDetail);
+        const confirmed = (args as { rest_confirmed?: unknown } | null)?.rest_confirmed === true;
+        // Closed here too: the model often said goodbye without calling close_duplicate.
+        duplicate = confirmed && !answers.program && Object.keys(correction.failed).length === 0;
+        result = { ...correction, closed: duplicate };
       } else if (call.name === closeDuplicate.name) {
         // A program here means the lead moved on to one that is not open.
         duplicate = !answers.program;
